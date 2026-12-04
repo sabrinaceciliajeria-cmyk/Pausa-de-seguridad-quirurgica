@@ -1,18 +1,15 @@
 # Pausa de seguridad quirúrgica inteligente
 
-Checklist interactivo de seguridad quirúrgica, guiado por etapas (**Entrada**, **Pausa quirúrgica** y **Salida**), que previene omisiones mediante **bloqueos suaves**: advertencias claras que impiden avanzar hasta que el equipo confirma de forma explícita un punto crítico.
+Checklist interactivo de seguridad quirúrgica, guiado por etapas (**Entrada**, **Pausa quirúrgica** y **Salida**), que previene omisiones mediante **bloqueos suaves**: advertencias claras que impiden avanzar hasta que el equipo confirma de forma explícita un punto crítico. Actualmente es una aplicación **solo frontend**, con datos simulados; el backend en Spring Boot está planificado como actualización futura.
 
 ![Estado](https://img.shields.io/badge/estado-en_desarrollo-orange)
 ![Alcance](https://img.shields.io/badge/alcance-solo_frontend-informational)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520.19-339933?logo=nodedotjs&logoColor=white)
 ![Datos](https://img.shields.io/badge/datos-100%25_ficticios-blue)
 
-> [Aviso]
+> [!WARNING]
 > **Demostración con fines educativos y de portfolio. No es un dispositivo médico.**
 > No debe utilizarse en entornos clínicos reales ni sustituye los protocolos de seguridad de ninguna institución. Todos los datos del proyecto son **ficticios**: no se emplean ni se almacenan datos reales de pacientes.
-
-> [!NOTE]
-> **Alcance actual: solo frontend.** La aplicación funciona con datos simulados y no tiene backend. La integración con un backend en **Spring Boot** está planificada como una actualización futura (Hito 2) y se incorporará a través de la capa de servicio, sin reescribir la interfaz.
 
 ## Tabla de contenidos
 
@@ -20,6 +17,7 @@ Checklist interactivo de seguridad quirúrgica, guiado por etapas (**Entrada**, 
 - [Problema y objetivo](#problema-y-objetivo)
 - [Alcance](#alcance)
 - [Bloqueos suaves](#bloqueos-suaves)
+- [Interfaces previstas](#interfaces-previstas)
 - [Decisiones de diseño](#decisiones-de-diseño)
 - [Arquitectura](#arquitectura)
 - [Stack tecnológico](#stack-tecnológico)
@@ -40,7 +38,7 @@ Checklist interactivo de seguridad quirúrgica, guiado por etapas (**Entrada**, 
 | **Mecanismo central**  | Bloqueos suaves con confirmación explícita                  |
 | **Datos**              | Simulados y ficticios (sin backend por ahora)               |
 | **Evolución prevista** | Backend en Spring Boot en una actualización futura (Hito 2) |
-| **Estado**             | En desarrollo: Hito 1, Fase 0 completada                    |
+| **Estado**             | En desarrollo: Hito 1, Fase 0 completada, Fase 1 en curso   |
 
 ## Problema y objetivo
 
@@ -79,6 +77,67 @@ Un **bloqueo suave** es una advertencia visible que impide avanzar hasta que alg
 
 La asignación de etapas es la prevista en el diseño y puede ajustarse durante la Fase 3.
 
+## Interfaces previstas
+
+> Especificación de diseño definida en la Fase 1. Las pantallas se implementan en las Fases 2 y 3.
+
+Estructura general de la pantalla:
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│ ⚠ Demostración · datos ficticios · no es dispositivo médico │  ← banner fijo
+├──────────────────────────────────────────────────────────┤
+│ Pausa de seguridad quirúrgica                              │  ← cabecera
+│ [● Entrada] ──── [○ Pausa quirúrgica] ──── [○ Salida]      │  ← indicador de etapas
+├───────────────────────┬──────────────────────────────────┤
+│ Resumen del caso      │  Checklist de la etapa actual      │
+│ (datos ficticios)     │  ☐ Ítem                            │
+│                       │  ☐ Ítem crítico (bloqueo suave)    │
+├───────────────────────┴──────────────────────────────────┤
+│ [← Anterior]                              [Continuar →]    │  ← navegación
+└──────────────────────────────────────────────────────────┘
+```
+
+| #   | Interfaz                     | Contenido                                                             | Fase  |
+| --- | ---------------------------- | --------------------------------------------------------------------- | ----- |
+| 1   | **Banner de demostración**   | Aviso permanente: datos ficticios y no es dispositivo médico          | 2     |
+| 2   | **Indicador de etapas**      | Las tres etapas, la actual resaltada y las completadas marcadas       | 2     |
+| 3   | **Resumen del caso**         | Datos ficticios: identificador, procedimiento, lado previsto y equipo | 2     |
+| 4   | **Vista Entrada**            | Checklist de la primera etapa, con el bloqueo de alergias             | 2 y 3 |
+| 5   | **Vista Pausa quirúrgica**   | Checklist con los bloqueos de lateralidad y profilaxis antibiótica    | 2 y 3 |
+| 6   | **Vista Salida**             | Checklist con el bloqueo del conteo final                             | 2 y 3 |
+| 7   | **Diálogo de bloqueo suave** | Advertencia que explica qué falta y exige confirmación explícita      | 3     |
+| 8   | **Pantalla de cierre**       | Resumen de lo confirmado en las tres etapas                           | 2 y 3 |
+| 9   | **Estados de carga y error** | Qué se muestra mientras llegan los datos o si fallan                  | 4 y 5 |
+
+### Contenido previsto por etapa
+
+Los ítems exactos se fijan en el modelo de datos (Fase 1).
+
+| Etapa                | Ítems previstos                                                                                      | Bloqueo suave                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **Entrada**          | Identidad y procedimiento confirmados, consentimiento, sitio marcado, alergias                       | Alergias declaradas                  |
+| **Pausa quirúrgica** | Presentación del equipo, paciente, procedimiento y lado, antibiótico, imágenes disponibles           | Lateralidad y profilaxis antibiótica |
+| **Salida**           | Procedimiento registrado, recuento de instrumental, muestras rotuladas, indicaciones de recuperación | Conteo final de gasas y compresas    |
+
+### Comportamiento de un bloqueo suave
+
+Al pulsar **Continuar** con un ítem crítico sin confirmar, aparece el diálogo de bloqueo, que:
+
+1. **Indica qué falta**, por ejemplo "Alergias no confirmadas".
+2. **Explica por qué importa**, en una frase.
+3. **Exige una acción explícita** para continuar.
+4. **Permite volver** a revisar sin perder lo ya marcado.
+
+| Bloqueo      | Acción que exige                                                                 |
+| ------------ | -------------------------------------------------------------------------------- |
+| Alergias     | Revisar la lista (o marcar "sin alergias conocidas") y confirmar                 |
+| Lateralidad  | Elegir izquierda o derecha y confirmar que coincide con lo previsto              |
+| Profilaxis   | Confirmar que fue administrada o registrar que no corresponde                    |
+| Conteo final | Ingresar el conteo de gasas y compresas y advertir si no coincide con el inicial |
+
+El detalle de cada acción se define en la Fase 3.
+
 ## Decisiones de diseño
 
 | Decisión                              | Motivo                                                                                                                                    |
@@ -90,6 +149,7 @@ La asignación de etapas es la prevista en el diseño y puede ajustarse durante 
 | **Capa de servicio desde el inicio**  | Aísla el origen de los datos: pasar de datos simulados a una API implica cambiar un solo módulo.                                          |
 | **Datos exclusivamente ficticios**    | Elimina el riesgo de manejar información de pacientes en un repositorio público.                                                          |
 | **TypeScript estricto**               | El modelo de dominio (etapas, ítems, bloqueos) se valida en compilación y no en ejecución.                                                |
+| **Diseñar antes de programar**        | Las interfaces se especifican primero y de ellas se derivan los tipos, para evitar rehacer el modelo al maquetar.                         |
 
 ## Arquitectura
 
@@ -142,15 +202,15 @@ Las versiones exactas están fijadas en `package.json` y `pnpm-lock.yaml`.
 
 ### Hito 1: frontend con datos simulados
 
-| Fase                          | Objetivo                                  | Entregables                                                                                              | Estado        |
-| ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------- |
-| **0. Entorno**                | Dejar una base reproducible y documentada | Proyecto Vite con React y TypeScript, Tailwind CSS, estructura de carpetas, linter, README y repositorio | ✅ Completada |
-| **1. Modelo de datos**        | Definir el dominio en tipos               | Tipos de etapa, ítem, bloqueo suave y caso quirúrgico                                                    | ⬜ Pendiente  |
-| **2. Interfaz base**          | Estructura visual y navegación            | Maquetación, indicador de etapa y navegación entre Entrada, Pausa y Salida                               | ⬜ Pendiente  |
-| **3. Lógica del checklist**   | Implementar el comportamiento             | Marcado de ítems, avance condicionado y los cuatro bloqueos suaves                                       | ⬜ Pendiente  |
-| **4. Capa de servicio**       | Aislar el acceso a datos                  | Interfaz `ChecklistService`, implementación con datos simulados y consumo desde la interfaz              | ⬜ Pendiente  |
-| **5. Accesibilidad y pulido** | Uso con teclado y lectores de pantalla    | Navegación por teclado, contraste, etiquetas accesibles, estados de error y ajustes visuales             | ⬜ Pendiente  |
-| **6. Cierre y despliegue**    | Publicar y documentar                     | README final, capturas, demo desplegada y licencia                                                       | ⬜ Pendiente  |
+| Fase                                      | Objetivo                                                 | Entregables                                                                                                       | Estado        |
+| ----------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------- |
+| **0. Entorno**                            | Dejar una base reproducible y documentada                | Proyecto Vite con React y TypeScript, Tailwind CSS, estructura de carpetas, linter, README y repositorio          | ✅ Completada |
+| **1. Diseño funcional y modelo de datos** | Especificar las interfaces y definir el dominio en tipos | Especificación de interfaces, tipos de etapa, ítem, bloqueo suave y caso quirúrgico, y datos ficticios de ejemplo | ⏳ En curso   |
+| **2. Interfaz base**                      | Estructura visual y navegación                           | Banner, indicador de etapas, resumen del caso, vistas por etapa y pantalla de cierre                              | ⬜ Pendiente  |
+| **3. Lógica del checklist**               | Implementar el comportamiento                            | Marcado de ítems, avance condicionado, diálogo de bloqueo suave y los cuatro bloqueos                             | ⬜ Pendiente  |
+| **4. Capa de servicio**                   | Aislar el acceso a datos                                 | Interfaz `ChecklistService`, implementación con datos simulados, consumo desde la interfaz y estados de carga     | ⬜ Pendiente  |
+| **5. Accesibilidad y pulido**             | Uso con teclado y lectores de pantalla                   | Navegación por teclado, contraste, etiquetas accesibles, estados de error y ajustes visuales                      | ⬜ Pendiente  |
+| **6. Cierre y despliegue**                | Publicar y documentar                                    | README final, capturas, demo desplegada y licencia                                                                | ⬜ Pendiente  |
 
 ### Hito 2: backend (actualización futura)
 
